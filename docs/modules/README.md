@@ -1,14 +1,12 @@
-# Module Documentation Index
+# Module docs
 
-Living docs, one per module. **Read the relevant doc before modifying a module; update it in the same change.** See "Module Documentation Convention" in `../../CLAUDE.md` for the workflow.
+One doc per module, read only the one you are about to change. Rules: the "Module docs" section of `CLAUDE.md`.
 
-This repo is a single npm package (`@soroswap/sdk`) whose public surface is one class, `SoroswapSDK`. Modules below are split by API area, so most rows point at a line range of `src/soroswap-sdk.ts` plus the types file that area owns.
-
-| Doc | Module | One-liner |
+| Doc | Source | One line |
 |---|---|---|
-| [sdk-core.md](sdk-core.md) | `src/index.ts`, `src/soroswap-sdk.ts:27-93`, `:102-106` | Package exports, SDK construction and config, network defaults, asset-list transform, `getContractAddress`, `getProtocols`. |
-| [http-client.md](http-client.md) | `src/clients/http-client.ts` | Axios wrapper: Bearer auth, BigInt request serialization, error unwrapping, query-string builder. |
-| [trading.md](trading.md) | `src/soroswap-sdk.ts:108-143`, `src/types/quote.ts`, `src/types/send.ts` | Swap flow: `quote()` then `build()` then `send()`. |
-| [liquidity-pools.md](liquidity-pools.md) | `src/soroswap-sdk.ts:145-226`, `src/types/pools.ts` | Pool reads and liquidity add/remove/positions. |
-| [assets-prices.md](assets-prices.md) | `src/soroswap-sdk.ts:228-261`, `src/types/assets.ts`, `src/types/price.ts` | Asset list metadata and spot prices. |
-| [balances.md](balances.md) | `src/soroswap-sdk.ts:263-301`, `src/types/balances.ts` | Wallet balance reads, whole wallet or single token. |
+| [sdk-core.md](sdk-core.md) | `src/index.ts`, `src/soroswap-sdk.ts` (constructor, system reads), `src/types/common.ts` | Exports, config defaults, shared enums, asset-list transform |
+| [http-client.md](http-client.md) | `src/clients/http-client.ts` | Axios wrapper: auth, BigInt serialization, errors, query strings |
+| [trading.md](trading.md) | `src/soroswap-sdk.ts` (`quote`, `build`, `send`), `src/types/quote.ts`, `src/types/send.ts` | Swap flow: quote, build, send |
+| [liquidity-pools.md](liquidity-pools.md) | `src/soroswap-sdk.ts` (pool and liquidity methods), `src/types/pools.ts` | Pool reads, liquidity add/remove, positions |
+| [assets-prices.md](assets-prices.md) | `src/soroswap-sdk.ts` (`getAssetList`, `getPrice`), `src/types/assets.ts`, `src/types/price.ts` | Asset lists and spot prices |
+| [balances.md](balances.md) | `src/soroswap-sdk.ts` (`getBalances`, `getTokenBalance`), `src/types/balances.ts` | Wallet balance reads |
