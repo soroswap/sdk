@@ -35,7 +35,7 @@ All from `package.json:12-26`.
 - **HttpClient** (`src/clients/http-client.ts:7`) - Axios wrapper with Bearer auth, BigInt request serialization, error unwrapping and query building
 
 ### API Operations
-Grouped by module; see `docs/modules/README.md` for the full signature and endpoint table.
+Grouped by module. Each module's quirks and invariants live in its doc, routed from `docs/modules/README.md`.
 - **Trading**: `quote()`, `build()`, `send()` - `docs/modules/trading.md`
 - **Pools & Liquidity**: `getPools()`, `getPoolByTokens()`, `addLiquidity()`, `removeLiquidity()`, `getUserPositions()` - `docs/modules/liquidity-pools.md`
 - **Market Data**: `getAssetList()`, `getPrice()` - `docs/modules/assets-prices.md`
@@ -72,7 +72,7 @@ SDK config (`src/types/common.ts:35-40`), with defaults applied in `src/soroswap
 
 ## Cross-repo dependencies
 
-- **this repo -> Soroswap REST API (`api.soroswap.finance`)**: every method is a call to this service. Base URL at `src/soroswap-sdk.ts:35`; endpoint list per module in `docs/modules/README.md`.
+- **this repo -> Soroswap REST API (`api.soroswap.finance`)**: every method is a call to this service. Base URL at `src/soroswap-sdk.ts:35`; each method's path is in its source.
 - **this repo -> Soroswap on-chain contracts (`factory`, `router`, `aggregator`)**: addresses resolved at runtime through `GET /api/{network}/{contractName}` (`src/soroswap-sdk.ts:88-92`). No contract address is committed in this repo.
 - **this repo -> `soroswap/token-list` repo**: `SupportedAssetLists.SOROSWAP` is that repo's raw `tokenList.json` URL (`src/types/common.ts:9`). The SDK does not fetch it; it maps the URL to the API slug `soroswap` (`src/soroswap-sdk.ts:55-56`).
 - **this repo -> third-party asset lists**: stellar.expert, lobstr.co and amm-api.aqua.network URLs used the same identifier-only way (`src/types/common.ts:10-12`).
@@ -98,7 +98,7 @@ SDK config (`src/types/common.ts:35-40`), with defaults applied in `src/soroswap
 - Exception: `getPools` and `getPoolByTokens` take `network` as a required positional argument and ignore `defaultNetwork` (`src/soroswap-sdk.ts:152-156`, `:173-178`).
 
 ### Known stale docs in this repo
-`README.md` predates the 0.4.0 and 0.5.0 changes and contradicts the source in several places (package name, `send()` arity, liquidity amount types, `ExactInBuildTradeReturn`, no balances section). `examples/` is stale the same way: `examples/frontend-widget/README.md:58` calls `send()` with three arguments and `examples/backend-example.js:49` passes `slippageBps` as a string. Prefer the module docs and the source. Details are recorded in the relevant `docs/modules/*.md` gotchas sections.
+`README.md` predates the 0.4.0 and 0.5.0 changes and contradicts the source in several places (package name, `send()` arity, liquidity amount types, `ExactInBuildTradeReturn`, no balances section). `examples/` is stale the same way: `examples/frontend-widget/README.md:58` calls `send()` with three arguments and `examples/backend-example.js:49` passes `slippageBps` as a string. Prefer the module docs and the source. The stale examples that mislead API use are noted in the relevant module doc's gotchas.
 
 ## Development Patterns
 
@@ -107,7 +107,7 @@ SDK config (`src/types/common.ts:35-40`), with defaults applied in `src/soroswap
 2. Add the method to the matching section of the `SoroswapSDK` class
 3. Build the URL with `this.httpClient.buildUrlWithQuery(...)`, then call `get`/`post`
 4. Add unit tests with mocked responses; consider an integration test
-5. Update the module's doc under `docs/modules/` in the same change
+5. If the method adds or changes a quirk, invariant or cross-module contract, update that module's doc in the same change (see "Module docs" below)
 
 ## Module docs
 
