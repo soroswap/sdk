@@ -32,13 +32,16 @@ const soroswapClient = new SoroswapSDK({
   apiKey: 'sk_your_api_key_here'
 });
 
+// Route through every venue the network supports today
+const protocols = (await soroswapClient.getProtocols(SupportedNetworks.MAINNET)) as SupportedProtocols[];
+
 // Get a quote for a swap
 const quote = await soroswapClient.quote({
   assetIn: 'CAS3J7GYLGXMF6TDJBBYYSE3HQ6BBSMLNUQ34T6TZMYMW2EVH34XOWMA',
   assetOut: 'CDTKPWPLOURQA2SGTKTUQOWRCBZEORB4BWBOMJ3D3ZTQQSGE5F6JBQLV',
   amount: 10000000n, // Note: Amount must be a BigInt
   tradeType: TradeType.EXACT_IN,
-  protocols: [SupportedProtocols.SDEX, SupportedProtocols.SOROSWAP, SupportedProtocols.AQUA],
+  protocols,
 });
 
 // Build the transaction XDR from the quote
@@ -109,8 +112,11 @@ const soroswapClient = new SoroswapSDK({
 
 ```typescript
 const protocols = await soroswapClient.getProtocols(SupportedNetworks.MAINNET);
-// Returns: ['sdex', 'soroswap', 'phoenix', 'aqua', 'comet', 'sushi', 'curve']
+// Mainnet today: ['soroswap', 'aqua', 'sushi', 'comet', 'curve', 'sdex']
 ```
+
+Pass the whole result as `protocols` when you quote. A hand-picked list leaves venues out, and a
+token whose only pool sits on a venue you dropped comes back `No path found`.
 
 #### Get Quote
 
@@ -120,7 +126,7 @@ const quote = await soroswapClient.quote({
   assetOut: 'TOKEN_B_CONTRACT',
   amount: 1000000n, // BigInt required
   tradeType: TradeType.EXACT_IN,
-  protocols: [SupportedProtocols.SOROSWAP, SupportedProtocols.AQUA],
+  protocols, // from getProtocols(), see above
   slippageBps: '50', // 0.5% in basis points
   maxHops: 2,
   feeBps: 30, // Optional fee in basis points
@@ -152,6 +158,10 @@ const result = await soroswapClient.send(
 ```
 
 ### Pool Operations
+
+Pools are for liquidity and display, not a check before swapping. `quote` finds the route on its
+own, through intermediate tokens and across every venue in `protocols`, so an empty
+`getPoolByTokens` does not mean the pair can't be swapped.
 
 #### Get Pools
 

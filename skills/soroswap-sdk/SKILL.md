@@ -103,13 +103,15 @@ import {
   SupportedProtocols,
 } from "@soroswap/sdk";
 
-// 1. Get a quote
+// 1. Get a quote, routing through every venue the network supports
+const protocols = (await sdk.getProtocols(SupportedNetworks.MAINNET)) as SupportedProtocols[];
+
 const quoteRequest: QuoteRequest = {
   assetIn: "CCW67TSZV3SSS2HXMBQ5JFGCKJNXKZM7UQUWUZPUTHXSTZLEO7SJMI75",  // USDC contract
   assetOut: "CAS3J7GYLGXMF6TDJBBYYSE3HQ6BBSMLNUQ34T6TZMYMW2EVH34XOWMA", // XLM contract
   amount: 1000000000n,                    // 100 USDC (7 decimals) - MUST be BigInt
   tradeType: TradeType.EXACT_IN,          // or TradeType.EXACT_OUT
-  protocols: [SupportedProtocols.SOROSWAP, SupportedProtocols.AQUA],
+  protocols,                              // all of getProtocols(), never a hand-picked list
   slippageBps: 50,                        // 0.5% slippage in basis points
   maxHops: 2,                             // Optional: max routing hops
 };
@@ -146,7 +148,7 @@ if (result.success && result.result?.type === "swap") {
 | `assetOut` | `string` | Yes | Output token contract address |
 | `amount` | `bigint` | Yes | Amount in smallest unit (stroops) |
 | `tradeType` | `TradeType` | Yes | `EXACT_IN` or `EXACT_OUT` |
-| `protocols` | `SupportedProtocols[]` | Yes | Protocols to route through |
+| `protocols` | `SupportedProtocols[]` | Yes | Venues to route through: pass everything `getProtocols()` returns |
 | `slippageBps` | `number` | No | Slippage tolerance in basis points |
 | `maxHops` | `number` | No | Max routing hops |
 | `parts` | `number` | No | Split parts for aggregation |
@@ -249,6 +251,10 @@ const batchPrices = await sdk.getPrice(
 ```
 
 ### Pools
+
+Not a swap step. `quote` is the only route check: it routes through intermediate tokens and
+across every venue in `protocols`, so an empty `getPoolByTokens` does not mean the pair can't
+be swapped.
 
 ```typescript
 // All pools for specific protocols
@@ -415,7 +421,7 @@ app.post("/api/quote-and-build", async (req, res) => {
     assetOut,
     amount: BigInt(amount),
     tradeType: TradeType.EXACT_IN,
-    protocols: [SupportedProtocols.SOROSWAP, SupportedProtocols.AQUA],
+    protocols: (await sdk.getProtocols()) as SupportedProtocols[],
   });
 
   const buildResponse = await sdk.build({ quote, from: walletAddress });
@@ -468,6 +474,10 @@ JSON.stringify(data, bigIntReplacer);
 ```
 
 **Network enum mismatch:** Use `SupportedNetworks.MAINNET` (from `@soroswap/sdk`) for SDK calls, but `Networks.PUBLIC` (from `@stellar/stellar-sdk`) when parsing XDR with `TransactionBuilder.fromXDR()`.
+
+**Hand-picked `protocols`:** Quote with everything `getProtocols()` returns. A list like `[SOROSWAP, AQUA]` leaves venues out, and a token whose only pool sits on a venue you dropped returns `No path found`.
+
+**Looking up pools before a swap:** `getPoolByTokens` is not a route check. An empty result does not mean the pair can't be swapped: `quote` also routes through intermediate tokens. Ask `quote`; `No path found` with every venue is the only "no route" answer.
 
 **Liquidity amounts must match pool ratio:** If your amounts don't match the current reserves ratio, the transaction will fail during simulation. Always fetch the pool first and calculate proportions.
 
