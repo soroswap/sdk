@@ -64,7 +64,7 @@ interface SoroswapSDKConfig {
 - **Method**: `getProtocols(network?: SupportedNetworks)`
 - **Purpose**: Retrieve available trading protocols
 - **Returns**: `string[]` - Array of protocol names
-- **Example**: `['sdex', 'soroswap', 'phoenix', 'aqua']`
+- **Example**: `['soroswap', 'aqua', 'sushi', 'comet', 'curve', 'sdex']` (mainnet). Pass the whole list as `protocols` when quoting
 
 #### Get Quote
 - **Method**: `quote(quoteRequest: QuoteRequest, network?: SupportedNetworks)`
@@ -74,7 +74,7 @@ interface SoroswapSDKConfig {
   - `assetOut`: Destination token contract address
   - `amount`: Amount as BigInt (required)
   - `tradeType`: EXACT_IN or EXACT_OUT
-  - `protocols`: Array of protocols to use
+  - `protocols`: Array of protocols to use: everything `getProtocols()` returns. A hand-picked list can miss the only venue a token trades on (`No path found`)
   - `parts`: Number of parts for trade splitting (optional)
   - `slippageBps`: Slippage tolerance in basis points (optional)
   - `maxHops`: Maximum number of hops (optional)
@@ -121,6 +121,7 @@ interface SoroswapSDKConfig {
   - `network`: Target network
   - `protocols`: Array of protocol names
 - **Returns**: `Pool[]` - Array of matching pools
+- **Note**: Not a check before swapping. An empty result does not mean the pair can't be swapped: `quote` also routes through intermediate tokens and other venues
 
 ### 3. Liquidity Operations
 
@@ -367,8 +368,8 @@ interface APIError {
 
 ### Basic Trading Flow
 1. Initialize SDK with API key
-2. Get available protocols
-3. Create quote request with BigInt amount
+2. Get available protocols (pass all of them as `protocols`)
+3. Create quote request with BigInt amount; do not look up pools first, `quote` is the route check
 4. Get quote from API
 5. Build transaction XDR
 6. Sign transaction with external signer
