@@ -1,122 +1,51 @@
-# CLAUDE.md
+# @soroswap/sdk
 
-This file provides guidance to Claude Code (claude.ai/code) when working with code in this repository.
+Public npm client for the Soroswap REST API: one class, `SoroswapSDK`, over a thin axios wrapper.
+It computes no routes, holds no contract addresses (`getContractAddress` asks the API) and never
+signs: `build`, `addLiquidity` and `removeLiquidity` return unsigned XDR for the caller to sign and
+pass to `send`.
 
-## Entry summary
-
-TypeScript client for the Soroswap DEX and exchange aggregator on Stellar. Published as `@soroswap/sdk`, version `0.5.0` (`package.json:2-3`). CommonJS build only, Node `>=22` (`tsconfig.json:4`, `package.json:67-69`). Sole runtime dependency is `axios` (`package.json:64-66`).
-Public surface: one class `SoroswapSDK` with 14 async methods (`src/soroswap-sdk.ts:88-301`), plus `HttpClient` and every type, all re-exported from `src/index.ts:2-12`. `SoroswapSDK` is also the default export (`src/index.ts:11-12`).
-Consumes the Soroswap REST API. Default base URL `https://api.soroswap.finance`, overridable via `config.baseUrl` (`src/soroswap-sdk.ts:35`); auth is a Bearer API key set once at construction (`src/clients/http-client.ts:21`).
-The `factory`, `router` and `aggregator` contract addresses are fetched from that API at runtime, never hardcoded here (`src/soroswap-sdk.ts:88-92`).
-The SDK never signs. `build()`, `addLiquidity()` and `removeLiquidity()` return unsigned XDR; sign externally, then submit with `send(xdr, network?)` (`src/soroswap-sdk.ts:137`).
-Per-module detail lives in `docs/modules/README.md`. Read that router before editing any module.
-
-## Project Overview
-
-This is the official TypeScript SDK for Soroswap.Finance - a DEX and exchange aggregator built on Stellar using Soroban smart contracts. The SDK provides server-side access to trading operations, liquidity management, market data, and balances.
-
-## Development Commands
-
-All from `package.json:12-26`.
-
-- `pnpm run build` / `pnpm run build:watch` - Compile TypeScript to `dist/`
-- `pnpm run clean` - Remove `dist/` (rimraf)
-- `pnpm test` or `pnpm run test:unit` - Unit tests with mocked dependencies
-- `pnpm run test:integration` - Integration tests against the real API (requires `SOROSWAP_API_KEY`)
-- `pnpm run test:all` - Both suites
-- `pnpm run test:watch` / `pnpm run test:coverage` - Watch mode / coverage report
-- `pnpm run lint` / `pnpm run lint:fix` - ESLint on `src/**/*.ts`
-- `pnpm run prepare` - Builds before publishing; `pnpm run prepublishOnly` - Tests and lints before publishing
-
-## Architecture
-
-### Core Components
-- **SoroswapSDK** (`src/soroswap-sdk.ts:27`) - Main SDK class that orchestrates all operations
-- **HttpClient** (`src/clients/http-client.ts:7`) - Axios wrapper with Bearer auth, BigInt request serialization, error unwrapping and query building
-
-### API Operations
-Grouped by module. Each module's quirks and invariants live in its doc, routed from `docs/modules/README.md`.
-- **Trading**: `quote()`, `build()`, `send()` - `docs/modules/trading.md`
-- **Pools & Liquidity**: `getPools()`, `getPoolByTokens()`, `addLiquidity()`, `removeLiquidity()`, `getUserPositions()` - `docs/modules/liquidity-pools.md`
-- **Market Data**: `getAssetList()`, `getPrice()` - `docs/modules/assets-prices.md`
-- **Balances**: `getBalances()`, `getTokenBalance()` - `docs/modules/balances.md`
-- **System**: `getProtocols()`, `getContractAddress()` - `docs/modules/sdk-core.md`
-
-### Authentication Flow
-1. SDK initializes with an API key (`src/soroswap-sdk.ts:31-42`)
-2. HttpClient sets the `Authorization: Bearer` header once (`src/clients/http-client.ts:21`)
-3. All API calls reuse that same key. No token refresh or session management.
-
-### Type System
-All types live in `src/types/` and are re-exported from `src/types/index.ts:1-7`: `assets.ts`, `balances.ts`, `common.ts` (shared enums and `SoroswapSDKConfig`), `pools.ts`, `price.ts`, `quote.ts`, `send.ts`. Each module doc lists the types its API area owns.
-
-## Testing Strategy
-
-- **Unit tests** in `tests/`, configured by `jest.config.js`. They mock `axios` (`tests/setup.ts:10-25`) and typically replace `(sdk as any).httpClient.get` with a `jest.fn()`, then assert on the exact URL built (`tests/soroswap-sdk.test.ts:53`, `:80-85`).
-- **Integration tests** in `tests/integration/`, configured by `jest.integration.config.js`. They hit the real API and require `SOROSWAP_API_KEY` (`tests/integration/setup.ts:14`). May be flaky due to network or API changes.
-- `tests/integration/README.md` is stale: it says integration tests need `SOROSWAP_EMAIL` and `SOROSWAP_PASSWORD` (`tests/integration/README.md:29-30`). The only variable the setup actually checks is `SOROSWAP_API_KEY`.
-
-## Environment Configuration
-
-Integration tests read a `.env` file via dotenv (`tests/integration/setup.ts:7-8`); `.env` is gitignored.
+## Commands
 
 ```bash
-export SOROSWAP_API_KEY="sk_..."
+pnpm install                     # also builds dist/ (prepare)
+pnpm exec tsc --noEmit           # typecheck src/; ts-jest typechecks the tests
+pnpm test                        # unit tests, axios mocked, offline
+pnpm test tests/quote.test.ts    # one file
+pnpm exec eslint 'src/**/*.ts'   # lint everything
+pnpm run test:integration        # calls the live mainnet API, needs SOROSWAP_API_KEY in .env
 ```
 
-SDK config (`src/types/common.ts:35-40`), with defaults applied in `src/soroswap-sdk.ts:32-36`:
-- `apiKey` (required) - Bearer credential. Conventionally starts with `sk_`, but nothing in `src/` validates the prefix; a bad key fails at the API.
-- `baseUrl` - defaults to `https://api.soroswap.finance`
-- `defaultNetwork` - defaults to `SupportedNetworks.MAINNET`
-- `timeout` - defaults to `30000` ms
+- `pnpm run lint` leaves its glob unquoted, so the shell expands it and `src/soroswap-sdk.ts` and
+  `src/index.ts` are never linted. Use the quoted form above.
+- Without `SOROSWAP_API_KEY` every integration test returns early and passes, so a green run proves
+  nothing. No test submits a transaction.
+- There is no CI. What you run locally is the only check before a release.
 
-## Cross-repo dependencies
+## Contracts with other repos
 
-- **this repo -> Soroswap REST API (`api.soroswap.finance`)**: every method is a call to this service. Base URL at `src/soroswap-sdk.ts:35`; each method's path is in its source.
-- **this repo -> Soroswap on-chain contracts (`factory`, `router`, `aggregator`)**: addresses resolved at runtime through `GET /api/{network}/{contractName}` (`src/soroswap-sdk.ts:88-92`). No contract address is committed in this repo.
-- **this repo -> `soroswap/token-list` repo**: `SupportedAssetLists.SOROSWAP` is that repo's raw `tokenList.json` URL (`src/types/common.ts:9`). The SDK does not fetch it; it maps the URL to the API slug `soroswap` (`src/soroswap-sdk.ts:55-56`).
-- **this repo -> third-party asset lists**: stellar.expert, lobstr.co and amm-api.aqua.network URLs used the same identifier-only way (`src/types/common.ts:10-12`).
-- **consumers -> this repo**: published to npm as `@soroswap/sdk` (`package.json:2`) from `github.com/soroswap/sdk` (`package.json:41-44`). It also ships an agent skill at `skills/soroswap-sdk/SKILL.md`, installable with `npx skills add soroswap/sdk` (`soroswap-sdk-skill.md:8`).
-- **DeFindex and other PaltaLabs repos**: None. A case-insensitive grep for `defindex` and `paltalabs` across `src/`, `tests/`, `docs/`, `skills/`, `examples/`, `package.json`, `README.md` and `CHANGELOG.md` returns no matches; the only hit in the tree is this file.
+- The Soroswap API imports this package: its DTOs implement these request and response types, and it
+  validates `protocols` against its pinned `SupportedProtocols`. Renaming or removing a type or an
+  enum value breaks the API as well as npm users.
+- A new venue or request field goes in this order: publish the SDK, bump it in the API and deploy,
+  then use it in clients. Until the API is bumped it rejects a new `SupportedProtocols` value.
+- A release is `main` merged into `production`, tagged `vX.Y.Z` and published to npm by hand.
+- `skills/soroswap-sdk/SKILL.md` is a public agent skill installed straight from this repo. Update it
+  when a method signature or response changes. The docs site also has a TypeScript page that mirrors
+  this API (`using-soroswap-with-typescript.mdx` in `soroswap/docs`).
 
-## Key Implementation Notes
+## Traps
 
-### Authentication
-- Server-side use is recommended: an API key in browser code is visible to anyone (`skills/soroswap-sdk/SKILL.md:34-36`).
-- Keep keys in environment variables, never in code.
-
-### Amount Handling
-- `QuoteRequest.amount` and the liquidity request amounts are `bigint` (`src/types/quote.ts:11`, `src/types/pools.ts:40-41`, `:57-59`). Only `slippageBps` differs: a `number` on quotes (`src/types/quote.ts:16`) and a `string` on liquidity requests (`src/types/pools.ts:43`).
-- BigInt is serialized on the way out by `HttpClient`'s `transformRequest` (`src/clients/http-client.ts:24-33`). There is **no** matching response reviver, so `bigint`-typed response fields arrive as JSON strings or numbers at runtime.
-
-### Error Handling
-- On an HTTP error the response interceptor rejects with the raw API response body, not an `Error` (`src/clients/http-client.ts:41-43`). `catch (e) { e.message }` reads `undefined`. Only network and timeout failures reject with a real `Error` (`:46`).
-- Wrap all calls in try/catch. There is no retry logic anywhere in `src/`.
-
-### Network Support
-- MAINNET and TESTNET (`src/types/common.ts:21-24`), defaulted in the constructor and overridable per call.
-- Exception: `getPools` and `getPoolByTokens` take `network` as a required positional argument and ignore `defaultNetwork` (`src/soroswap-sdk.ts:152-156`, `:173-178`).
-
-### Known stale docs in this repo
-`README.md` predates the 0.4.0 and 0.5.0 changes and contradicts the source in several places (package name, `send()` arity, liquidity amount types, `ExactInBuildTradeReturn`, no balances section). `examples/` is stale the same way: `examples/frontend-widget/README.md:58` calls `send()` with three arguments and `examples/backend-example.js:49` passes `slippageBps` as a string. Prefer the module docs and the source. The stale examples that mislead API use are noted in the relevant module doc's gotchas.
-
-## Development Patterns
-
-### Adding New API Methods
-1. Define TypeScript interfaces in the appropriate `src/types/` file and export them from `src/types/index.ts`
-2. Add the method to the matching section of the `SoroswapSDK` class
-3. Build the URL with `this.httpClient.buildUrlWithQuery(...)`, then call `get`/`post`
-4. Add unit tests with mocked responses; consider an integration test
-5. If the method adds or changes a quirk, invariant or cross-module contract, update that module's doc in the same change (see "Module docs" below)
+- Response fields typed `bigint` are not bigints at runtime. Requests serialize bigint to strings, but
+  nothing revives responses, so they are whatever the JSON held. Wrap them in `BigInt()` before math.
+- HTTP errors reject with the raw API response body, not an `Error`. Only network and timeout failures
+  are real `Error`s.
+- `README.md`, `llms.txt`, `examples/` and `tests/integration/README.md` are partly out of date (package
+  name, `send()` arguments, amount types, type names, env vars). Take signatures from `src/`.
 
 ## Module docs
 
-`docs/modules/README.md` routes each source path to one doc. Before changing a module, read only its doc, never the whole folder.
-
-A module doc holds only what the code can't tell you: quirks, invariants, footguns, and contracts with other modules. No file maps, endpoint lists, changelogs or dates; git has the history.
-
-- Update the doc only when your change adds, changes or invalidates one of those. Rewrite the affected lines and delete what is no longer true; don't append.
-- Budget: 150 lines and 8 KB per doc. Over budget means prune before adding.
-- Never write business or private information: partner or customer names tied to commercial terms, prices, negotiated fees, deal status, people and roles, internal discussions, or who decided what and when. State the technical rule without the story ("the fee is set per partner, `fee_bps`").
-- Verify every claim against the source; anchor by symbol name, not line number.
-- A new module gets its doc and a README row in the same change.
+`docs/modules/README.md` routes each source path to one doc. Read only the doc of the module you change.
+They hold what the code can't tell you: quirks, invariants, contracts with other modules. When your
+change alters one of those, rewrite that line in the same change. No file maps, changelogs or dates,
+150 lines max per doc, and never business or private information (partner terms, prices, people, deals).
