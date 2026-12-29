@@ -9,6 +9,7 @@ import {
   LiquidityResponse,
   Pool,
   PriceData,
+  QuoteBelowMinimumError,
   QuoteRequest,
   QuoteResponse,
   RemoveLiquidityRequest,
@@ -16,6 +17,7 @@ import {
   SoroswapSDKConfig,
   SupportedAssetLists,
   SupportedNetworks,
+  TradeType,
   UserPositionResponse
 } from './types';
 import { SendRequest, SendTransactionResponse } from './types/send';
@@ -109,6 +111,26 @@ export class SoroswapSDK {
    * Get quote for a swap
    */
   async quote(quoteRequest: QuoteRequest, network?: SupportedNetworks): Promise<QuoteResponse> {
+    const { minAmountOut, ...request } = quoteRequest;
+    if (minAmountOut === undefined) return this.requestQuote(request, network);
+    if (request.tradeType !== TradeType.EXACT_IN) {
+      throw new Error('minAmountOut only applies to EXACT_IN trades');
+    }
+
+    const quote = await this.requestQuote(request, network);
+    const amountOut = BigInt(quote.amountOut);
+    if (amountOut < minAmountOut) throw new QuoteBelowMinimumError(amountOut, minAmountOut);
+    if (BigInt(quote.otherAmountThreshold) >= minAmountOut) return quote;
+
+    // Rounded down, so that the new threshold is never under the minimum.
+    const slippageBps = Number(((amountOut - minAmountOut) * 10_000n) / amountOut);
+    const tighter = await this.requestQuote({ ...request, slippageBps }, network);
+    const threshold = BigInt(tighter.otherAmountThreshold);
+    if (threshold < minAmountOut) throw new QuoteBelowMinimumError(threshold, minAmountOut);
+    return tighter;
+  }
+
+  private async requestQuote(quoteRequest: QuoteRequest, network?: SupportedNetworks): Promise<QuoteResponse> {
     const params = { network: network || this.defaultNetwork };
     const url = this.httpClient.buildUrlWithQuery('/quote', params);
     
