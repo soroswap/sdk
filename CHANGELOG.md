@@ -14,6 +14,9 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 #### New Protocols
 - `CURVE`: Curve StableSwap protocol support (`SupportedProtocols.CURVE = 'curve'`). The API only accepts `curve` in `protocols` once it runs this SDK version; use `getProtocols()` to check whether a network currently routes through it.
 
+#### Minimum of your own
+- `QuoteRequest.minAmountOut?: bigint`: the least that an `EXACT_IN` trade may bring. `quote()` tightens `slippageBps` until `otherAmountThreshold` reaches it, and throws `QuoteBelowMinimumError` when the best route brings less. The API request does not change
+
 ### Documentation
 - Per-module living docs under `docs/modules/`, rewritten `CLAUDE.md`, and `README.md`/skill updates (`getContractAddress('aggregator')` returns aggregator v3; `send()` examples no longer pass the removed LaunchTube argument). No code changes beyond `CURVE`.
 

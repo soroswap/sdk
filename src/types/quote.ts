@@ -4,6 +4,14 @@ export enum GaslessTrustlineType {
   CREATE = 'create',
   // REMOVE = 'remove',
 }
+/** The best route brings less than `minAmountOut`. */
+export class QuoteBelowMinimumError extends Error {
+  constructor(readonly amountOut: bigint, readonly minAmountOut: bigint) {
+    super(`The quote brings ${amountOut}, and at least ${minAmountOut} was asked for`);
+    this.name = 'QuoteBelowMinimumError';
+  }
+}
+
 // Quote types
 export interface QuoteRequest {
   assetIn: string;
@@ -13,6 +21,12 @@ export interface QuoteRequest {
   protocols: SupportedProtocols[];
   parts?: number;
   slippageBps?: number;
+  /**
+   * The least of `assetOut` that the trade may bring, for `EXACT_IN`. Work it out from a price of your own, not from a quote:
+   * `slippageBps` only protects against changes after the quote, so a quote that is already bad gets a minimum that is just as bad.
+   * It stays in the SDK. `quote()` tightens `slippageBps` to reach it, and throws `QuoteBelowMinimumError` when the quote is lower.
+   */
+  minAmountOut?: bigint;
   maxHops?: number;
   assetList?: (SupportedAssetLists | string)[];
   feeBps?: number;

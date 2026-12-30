@@ -127,6 +127,28 @@ const quote = await soroswapClient.quote({
 });
 ```
 
+#### Set a Minimum of Your Own
+
+`slippageBps` protects against changes *after* the quote. When the pool is already off, the quote is bad and so is the minimum that comes from it. Give the least that you accept, from a price that you trust, and `quote()` keeps to it:
+
+```typescript
+try {
+  const quote = await soroswapClient.quote({
+    assetIn: 'EURC_CONTRACT',
+    assetOut: 'USDC_CONTRACT',
+    amount: 3838130228n,
+    tradeType: TradeType.EXACT_IN,
+    protocols: [SupportedProtocols.SOROSWAP],
+    minAmountOut: 4075785794n, // your own price, less what you accept to lose
+  });
+  // quote.otherAmountThreshold is at least minAmountOut
+} catch (error) {
+  if (error instanceof QuoteBelowMinimumError) {
+    // The best route pays error.amountOut. Wait, or use another place.
+  }
+}
+```
+
 #### Build Transaction
 
 After getting a quote, build the transaction XDR:
